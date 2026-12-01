@@ -2,6 +2,8 @@
 
 AUC-ROC and AUC-PR use scikit-learn (AUC-PR = average precision).  For R-AUC-ROC / R-AUC-PR the sliding window is the
 median length of the anomaly segments in the test labels; VUS-ROC / VUS-PR use twice that window.
+
+SWAN is the exception: its VUS is computed with a fixed window of 100 and RangeAUC_volume_opt (vus_opt.py), see README.
 """
 
 from __future__ import annotations
@@ -10,6 +12,7 @@ import numpy as np
 from sklearn import metrics
 
 from .vus_metrics import generate_curve, metricor
+from .vus_opt import range_auc_volume_opt
 
 
 def get_list_anomaly(labels: np.ndarray):
@@ -18,12 +21,18 @@ def get_list_anomaly(labels: np.ndarray):
     return np.diff(np.cumsum(labels)[end_pos], prepend=0)
 
 
-def evaluate(labels: np.ndarray, scores: np.ndarray) -> dict:
+def evaluate(labels: np.ndarray, scores: np.ndarray, vus_impl: str = "catch", vus_window: int | None = None) -> dict:
     labels = np.asarray(labels).astype(int)
     scores = np.asarray(scores, dtype=np.float64)
     window = int(np.median(get_list_anomaly(labels)))
     r_auc_roc, r_auc_pr, *_ = metricor().RangeAUC(labels=labels, score=scores, window=window, plot_ROC=True)
-    *_, vus_roc, vus_pr = generate_curve(labels, scores, 2 * window)
+    vus_window = 2 * window if vus_window is None else vus_window
+    if vus_impl == "catch":
+        *_, vus_roc, vus_pr = generate_curve(labels, scores, vus_window)
+    elif vus_impl == "opt":
+        vus_roc, vus_pr = range_auc_volume_opt(labels, scores, vus_window)
+    else:
+        raise ValueError(f"unknown vus_impl {vus_impl!r}")
     return {
         "AUC-ROC": float(metrics.roc_auc_score(labels, scores)),
         "AUC-PR": float(metrics.average_precision_score(labels, scores)),
@@ -32,4 +41,6 @@ def evaluate(labels: np.ndarray, scores: np.ndarray) -> dict:
         "VUS-ROC": float(vus_roc),
         "VUS-PR": float(vus_pr),
         "sliding_window": window,
+        "vus_impl": vus_impl,
+        "vus_window": vus_window,
     }

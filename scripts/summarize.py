@@ -1,4 +1,4 @@
-"""Mean and standard deviation over seeds of every metric in results/<dataset>/seed_*/metrics.json."""
+"""Every metric in results/<dataset>/seed_*/metrics.json (mean and standard deviation if there are several seeds)."""
 import argparse
 import json
 from pathlib import Path
@@ -19,7 +19,7 @@ if __name__ == "__main__":
         row = {"dataset": data_dir.name, "seeds": len(runs)}
         for m in METRICS:
             values = np.array([r[m] for r in runs])
-            row[m] = f"{values.mean():.3f} ± {values.std():.3f}"
+            row[m] = f"{values.mean():.3f}" + (f" ± {values.std():.3f}" if len(values) > 1 else "")
         rows.append(row)
     header = ["dataset", "seeds"] + METRICS
     print(" | ".join(header))

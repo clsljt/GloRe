@@ -1,4 +1,4 @@
-"""STAI (lite): a masked-reconstruction autoencoder whose channel-independent temporal tokens read a compact,
+"""GLoRe: a masked-reconstruction autoencoder whose channel-independent temporal tokens read a compact,
 cross-channel spectral memory.
 
     spectral path   x -> InstanceNorm -> rFFT -> bin tokens [Re, Im, log(1+|X|)]

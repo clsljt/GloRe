@@ -1,4 +1,4 @@
-"""Training and testing of STAI under the CATCH / TAB protocol."""
+"""Training and testing of GLoRe under the CATCH / TAB protocol."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from torch.utils.data import DataLoader
 
 from data_provider.data_loader import build_datasets, load_series
 from metrics import evaluate
-from models.STAI import Model
+from models.GLoRe import Model
 
 
 def random_patch_mask(x, ratio, patch_len):
@@ -164,7 +164,7 @@ class Exp_Anomaly_Detection:
         np.save(self.out_dir / "test_scores.npy", scores)
         begin, end = self.test_span
         labels = np.asarray(self.series.labels[begin:end])          # labels are read only after scoring
-        result = evaluate(labels, scores)
+        result = evaluate(labels, scores, self.cfg["test"].get("vus_impl", "catch"), self.cfg["test"].get("vus_window"))
         result.update(dataset=self.args.data, seed=self.args.seed, scored_points=int(end - begin),
                       unscored_tail=int(len(self.series.values) - end))
         (self.out_dir / "metrics.json").write_text(json.dumps(result, indent=1) + "\n")
